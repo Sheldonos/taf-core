@@ -1,6 +1,6 @@
-# TAF Core — Increment 1
+# TAF Core — Increments 1 and 2
 
-A local, repository-scoped foundation for TAF. This increment initializes a `.taf` store, captures a best-effort Git baseline, and stores immutable record revisions. It does not perform an engineering audit, run project commands, assess readiness, access the network, or edit application files.
+A local, repository-scoped foundation for TAF. It initializes a `.taf` store, captures a best-effort Git baseline, stores immutable record revisions, and validates a typed project model. It does not perform an engineering audit, run project commands, assess readiness, access the network, or edit application files.
 
 ## Use
 
@@ -28,3 +28,7 @@ Writers cooperate using POSIX advisory locks. Atomic rename and fsync guarantees
 Run the increment 1 suite with `PYTHONPATH=src python -m unittest discover -s tests -v`. The suite covers initialization, clean and dirty baselines, linked worktrees and submodules, record conflicts, locks, and interrupted writes. It uses fault injection for some filesystem failure paths. A non-UTF-8 filename test is skipped when the host filesystem refuses such names; a separate encoding round-trip remains exercised.
 
 `.taf/` and `.taf-init-*` are excluded from fingerprints. Baselines identify Git-visible state under their recorded policy, and are not backups. Unfinished baseline directories are reported rather than treated as current; IDs and revision numbers are not reused. Explicit include paths are hashed without following symlinked parent directories. Directory fsync limitations are reported when the host does not support them.
+
+## Increment 2 model
+
+Typed record creation, optimistic updates, transitions, and reference validation are available. See [the model guide](docs/model.md) for supported record kinds, states, CLI usage, and limitations. The model records a verification; it does not execute the test or evaluate evidence freshness.

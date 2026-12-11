@@ -16,6 +16,7 @@ import stat
 import subprocess
 import tempfile
 import warnings
+from .model import PREFIX
 
 
 class TafError(Exception):
@@ -253,7 +254,7 @@ def load(path):
         raise TafError('STORE_INVALID', f'Cannot read {path.name}: {e}', 3) from e
 
 
-TYPES = {'PRJ': 'project', 'SCP': 'scope', 'BASE': 'baseline'}
+TYPES = {prefix: kind for kind, prefix in PREFIX.items()}
 ALLOWED = {
     'project': {'id','type','record_version','title','status','created_at','updated_at','owner','purpose','repository'},
     'scope': {'id','type','record_version','title','status','created_at','updated_at','owner','objective','included_use_cases','target_environments','exclusions'},
@@ -296,8 +297,8 @@ class Store:
         return [name for _, name in sorted(found)]
 
     def path(self, rid):
-        m = re.fullmatch(r'(PRJ|SCP|BASE)-(\d{3,})', rid)
-        if not m: raise TafError('INVALID_ID', 'Invalid record ID.', 3)
+        m = re.fullmatch(r'([A-Z]+)-(\d{3,})', rid)
+        if not m or m.group(1) not in TYPES: raise TafError('INVALID_ID', 'Invalid record ID.', 3)
         return self.base / 'records' / TYPES[m.group(1)] / rid
 
     def read(self, rid):

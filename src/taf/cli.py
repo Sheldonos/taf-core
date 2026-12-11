@@ -5,6 +5,8 @@ from pathlib import Path
 import sys
 import warnings
 from .core import CleanupWarning, Store, TafError, baseline_fields, initialize, load, lock, repo
+from . import records as record_service
+from .model import PREFIX
 
 
 class ArgumentError(Exception):
@@ -27,6 +29,10 @@ def parser():
     r = subs.add_parser('record'); rs = r.add_subparsers(dest='action', required=True)
     show = rs.add_parser('show'); options(show); show.add_argument('id')
     update = rs.add_parser('update'); options(update); update.add_argument('id'); update.add_argument('--file', required=True); update.add_argument('--expected-version', required=True, type=int)
+    add = rs.add_parser('add'); options(add); add.add_argument('--file', required=True)
+    listing = rs.add_parser('list'); options(listing); listing.add_argument('--type', choices=sorted(PREFIX))
+    trans = rs.add_parser('transition'); options(trans); trans.add_argument('id'); trans.add_argument('--to', required=True); trans.add_argument('--reason', required=True); trans.add_argument('--expected-version', required=True, type=int); trans.add_argument('--verification'); trans.add_argument('--replacement')
+    validate = subs.add_parser('validate'); options(validate); validate.add_argument('--record')
     return p
 
 
@@ -34,6 +40,7 @@ def execute(a):
     root, gd = repo(a.project)
     if a.command == 'init': return initialize(root, gd)
     store = Store(root); manifest = store.check()
+    if a.command == 'validate': return record_service.validate(store, a.record)
     if a.command == 'status':
         baselines, incomplete = store.baselines(); baseline = baselines[-1]
         from .core import git
@@ -51,9 +58,18 @@ def execute(a):
         return {'domain_result': 'captured', 'record_refs': [rec['id']], 'baseline_complete': rec['capture_complete'], 'limitations': rec['limitations'],
                 'diagnostics': ([{'code': 'EXPLICIT_INCLUDE', 'severity': 'warning', 'message': 'Included path names and digests are stored in the baseline.'}] if a.include else [])}
     if a.action == 'show': return {'domain_result': 'ok', 'record': store.read(a.id)}
-    value = load(Path(a.file))
-    rec = store.update(a.id, value, a.expected_version)
-    return {'domain_result': 'updated', 'record_refs': [rec['id']], 'record_version': rec['record_version']}
+    if a.action == 'list':
+        with lock(store.base / 'locks' / 'store.lock'):
+            items = record_service.snapshot(store).values()
+            items = sorted(({'id':x['id'],'type':x['type'],'title':x['title'],'status':x['status'],'record_version':x['record_version']} for x in items if not a.type or x['type']==a.type), key=lambda x:(x['id'].rsplit('-',1)[0],int(x['id'].rsplit('-',1)[1])))
+        return {'domain_result': 'ok', 'records': items}
+    if a.action == 'add': rec = record_service.add(store, load(Path(a.file)))
+    elif a.action == 'transition': rec = record_service.transition(store,a.id,a.to,a.reason,a.expected_version,a.verification,a.replacement)
+    else: rec = record_service.update(store,a.id,load(Path(a.file)),a.expected_version)
+    response = {'domain_result': 'created' if a.action == 'add' else 'updated', 'record_refs': [rec['id']], 'record_version': rec['record_version']}
+    if a.action == 'transition' and a.to == 'verified_fixed':
+        response['limitations'] = ['Verified in the recorded context only; evidence freshness is not evaluated.']
+    return response
 
 
 def main():
@@ -70,10 +86,10 @@ def main():
         warnings.simplefilter('always', RuntimeWarning)
         try:
             result = {'command': name, 'execution_status': 'completed', 'diagnostics': [], **execute(a)}
-            code = 0
+            code = 1 if a.command == 'validate' and result['domain_result'] == 'invalid' else 0
         except TafError as e:
             result = {'command': name, 'execution_status': 'failed', 'domain_result': 'error',
-                      'diagnostics': [{'code': e.code, 'severity': 'error', 'message': str(e)}]}
+                      'diagnostics': getattr(e, 'diagnostics', [{'code': e.code, 'severity': 'error', 'message': str(e)}])}
             code = e.exit_code
         except OSError as e:
             result = {'command': name, 'execution_status': 'failed', 'domain_result': 'error',

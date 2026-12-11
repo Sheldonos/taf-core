@@ -1,0 +1,14 @@
+{
+  "created_at": "2026-12-11T04:50:07.141758Z",
+  "exclusions": [],
+  "id": "SCP-001",
+  "included_use_cases": [],
+  "objective": null,
+  "owner": null,
+  "record_version": 1,
+  "status": "draft",
+  "target_environments": [],
+  "title": "Initial scope",
+  "type": "scope",
+  "updated_at": "2026-12-11T04:50:07.141758Z"
+}

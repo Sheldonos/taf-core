@@ -1,4 +1,4 @@
-name: Increment 1 acceptance
+name: TAF acceptance
 on:
   push:
   pull_request:

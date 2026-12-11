@@ -66,7 +66,7 @@ def update(store,rid,value,expected):
         if old is None: raise TafError('RECORD_NOT_FOUND',f'Record {rid} does not exist.',3)
         if old['record_version']!=expected: raise TafError('UPDATE_CONFLICT','Record version changed.',3)
         kind=old['type']
-        if kind in APPEND_ONLY: raise TafError('IMMUTABLE_RECORD','Record is append-only.',3)
+        if kind in APPEND_ONLY or kind=='run': raise TafError('IMMUTABLE_RECORD','Use run commands for run records; append-only records cannot be updated.',3)
         for f in ('id','type','created_at','status','record_version','updated_at','transition_history'):
             if f in value and value[f]!=old.get(f): raise TafError('IMMUTABLE_FIELD',f'{f} is store-controlled or requires a transition.',3)
         # Input is a full replacement, but store-managed fields may be omitted.
@@ -142,6 +142,9 @@ def validate(store,rid=None):
         if rid and rid not in records and not any(d['record_id']==rid for d in scan_diags):
             raise TafError('RECORD_NOT_FOUND',f'Record {rid} does not exist.',3)
         ds=scan_diags+model_diagnostics(records)
+        from .runs import validate_pins
+        for item in records.values():
+            if item.get('type')=='run': ds.extend(validate_pins(store,item))
         if rid: ds=[d for d in ds if d.get('record_id')==rid]
         result='invalid' if errors(ds) else ('valid_with_incomplete_drafts' if any(d['severity']=='incomplete' for d in ds) else 'valid')
         return {'domain_result':result,'diagnostics':ds,'limitations':[LIMITATION]}

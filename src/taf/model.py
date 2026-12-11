@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 
 COMMON = {'id','type','record_version','title','status','created_at','updated_at','owner','metadata','transition_history'}
 FIELDS = {
+ 'run': {'profile','objective','scope_snapshot','baseline_snapshot','environment','gates','audit_inventory','audit_coverage','checkpoints','report','limitations','change_trigger','continues_run_ref','context_review','linked_records'},
  'project': {'purpose','repository'},
  'scope': {'objective','purpose_kind','included_use_cases','target_environments','exclusions'},
  'baseline': {'repository_state','capture_policy','capture_complete','limitations'},
@@ -23,8 +24,9 @@ FIELDS = {
  'verification': {'claim','target_refs','method','result','context','attestation','evidence_refs','limitations','reason','supersedes_ref'},
  'evidence': {'kind','description','capture_context','location','observation','captured_by','limitations','digest','supersedes_ref'},
 }
-PREFIX = {'project':'PRJ','scope':'SCP','baseline':'BASE','use_case':'UC','requirement':'REQ','finding':'FND','capability':'CAP','asset':'AST','decision':'DEC','change':'CHG','verification':'VER','evidence':'EVD'}
+PREFIX = {'project':'PRJ','scope':'SCP','baseline':'BASE','use_case':'UC','requirement':'REQ','finding':'FND','capability':'CAP','asset':'AST','decision':'DEC','change':'CHG','verification':'VER','evidence':'EVD','run':'RUN'}
 STATUS = {
+ 'run': {'pending','running','paused','blocked','completed','failed','cancelled'},
  'project': {'active','retired'}, 'scope': {'draft','active','retired'}, 'baseline': {'captured'},
  'use_case': {'draft','active','deferred','retired'}, 'requirement': {'draft','active','deferred','retired'},
  'finding': {'suspected','confirmed','in_progress','fixed_pending_verification','verified_fixed','deferred','blocked','false_positive'},
@@ -255,6 +257,9 @@ def validate_record(rec, records, *, creating=False, legacy=False):
         for field in (('use_case_refs','requirement_refs') if kind=='capability' else ('capability_refs',)):
             for target in rec.get(field,[]) if isinstance(rec.get(field),list) else []:
                 if isinstance(target,str) and target in records and records[target].get('status')=='retired': error('TARGET_STATE',field,f'{target} is not in an eligible state.')
+    if kind=='run':
+        from .runs import run_diagnostics
+        d.extend(run_diagnostics(rec,records))
     return d
 
 

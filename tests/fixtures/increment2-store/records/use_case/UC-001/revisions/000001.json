@@ -1,0 +1,23 @@
+{
+  "acceptance_criteria": [
+    "reviewed"
+  ],
+  "actor": "User",
+  "capability_refs": [
+    "CAP-999"
+  ],
+  "created_at": "2026-12-11T15:29:47.847083Z",
+  "entry_points": [
+    "request"
+  ],
+  "failure_recovery_reason": "none",
+  "goal": "Inspect",
+  "id": "UC-001",
+  "owner": null,
+  "record_version": 1,
+  "status": "draft",
+  "title": "Legacy use case",
+  "transition_history": [],
+  "type": "use_case",
+  "updated_at": "2026-12-11T15:29:47.847083Z"
+}

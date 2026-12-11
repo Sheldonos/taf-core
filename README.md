@@ -1,4 +1,4 @@
-# TAF Core — Increments 1 and 2
+# TAF Core — Increments 1–3
 
 A local, repository-scoped foundation for TAF. It initializes a `.taf` store, captures a best-effort Git baseline, stores immutable record revisions, and validates a typed project model. It does not perform an engineering audit, run project commands, assess readiness, access the network, or edit application files.
 
@@ -32,3 +32,7 @@ Run the increment 1 suite with `PYTHONPATH=src python -m unittest discover -s te
 ## Increment 2 model
 
 Typed record creation, optimistic updates, transitions, and reference validation are available. See [the model guide](docs/model.md) for supported record kinds, states, CLI usage, and limitations. The model records a verification; it does not execute the test or evaluate evidence freshness.
+
+## Increment 3 run tracking
+
+`taf run` tracks an operator-reported audit through gates, checkpoints, and a final report with pinned record revisions. See [the run guide](docs/runs.md). It does not perform the audit, determine evidence freshness, or compute readiness.

@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-11T15:29:47.844799Z",
+  "platform_profile": "local-posix-filesystem",
+  "project_id": "PRJ-001",
+  "schema_version": "1.0",
+  "storage_format": "json",
+  "taf_version": "0.1.0"
+}

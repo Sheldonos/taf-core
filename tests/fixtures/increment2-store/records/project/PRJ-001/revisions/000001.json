@@ -1,0 +1,15 @@
+{
+  "created_at": "2026-12-11T15:29:47.840909Z",
+  "id": "PRJ-001",
+  "owner": null,
+  "purpose": null,
+  "record_version": 1,
+  "repository": {
+    "kind": "git",
+    "root_at_initialization": "/fixture/example"
+  },
+  "status": "active",
+  "title": "project",
+  "type": "project",
+  "updated_at": "2026-12-11T15:29:47.840909Z"
+}

@@ -22,3 +22,9 @@ Use `taf record update SCP-001 --file scope.json --expected-version 1` to update
 A baseline is a best-effort fingerprint under the policy in the record, not a backup, filesystem snapshot, audit, or environment capture. It excludes `.taf`, temporary initialization directories, and ignored files by default. Explicit `--include` paths disclose their names and digests in the store. Git fingerprints may depend on Git version. Submodules are observed without recursively capturing their contents.
 
 Writers cooperate using POSIX advisory locks. Atomic rename and fsync guarantees depend on the underlying filesystem. Non-TAF writers can bypass the locking protocol. Initialization never intentionally replaces an existing `.taf` directory. Store history is local until the user chooses to commit it.
+
+## Verification
+
+Run the increment 1 suite with `PYTHONPATH=src python -m unittest discover -s tests -v`. The suite covers initialization, clean and dirty baselines, linked worktrees and submodules, record conflicts, locks, and interrupted writes. It uses fault injection for some filesystem failure paths. A non-UTF-8 filename test is skipped when the host filesystem refuses such names; a separate encoding round-trip remains exercised.
+
+`.taf/` and `.taf-init-*` are excluded from fingerprints. Baselines identify Git-visible state under their recorded policy, and are not backups. Unfinished baseline directories are reported rather than treated as current; IDs and revision numbers are not reused. Explicit include paths are hashed without following symlinked parent directories. Directory fsync limitations are reported when the host does not support them.

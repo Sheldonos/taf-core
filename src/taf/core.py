@@ -15,12 +15,17 @@ import re
 import stat
 import subprocess
 import tempfile
+import warnings
 
 
 class TafError(Exception):
     def __init__(self, code, message, exit_code=4):
         super().__init__(message)
         self.code, self.exit_code = code, exit_code
+
+
+class CleanupWarning(RuntimeWarning):
+    """An initialization temporary directory could not be removed."""
 
 
 def now():
@@ -82,26 +87,36 @@ def safe_include(root, value):
 
 
 def entry(root, raw):
-    path = os.fsencode(root) + b'/' + raw
+    parts = raw.split(b'/')
+    opened = []
     try:
-        s = os.lstat(path)
+        # Resolve every component relative to an open directory without following
+        # symlinks. This remains safe if a parent is replaced during capture.
+        directory = os.open(os.fsencode(root), os.O_RDONLY | os.O_DIRECTORY)
+        opened.append(directory)
+        for part in parts[:-1]:
+            directory = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            opened.append(directory)
+        s = os.stat(parts[-1], dir_fd=directory, follow_symlinks=False)
         if stat.S_ISLNK(s.st_mode):
-            target = os.readlink(path)
+            target = os.readlink(parts[-1], dir_fd=directory)
             return {'path': encode_path(raw), 'kind': 'symlink', 'digest': sha(target)}
         if stat.S_ISREG(s.st_mode):
             flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
-            fd = os.open(path, flags)
-            try:
-                with os.fdopen(fd, 'rb') as f:
-                    h = hashlib.sha256()
-                    for chunk in iter(lambda: f.read(1024 * 1024), b''):
-                        h.update(chunk)
-                return {'path': encode_path(raw), 'kind': 'regular_file', 'digest': 'sha256:' + h.hexdigest()}
-            except BaseException:
-                raise
+            fd = os.open(parts[-1], flags, dir_fd=directory)
+            with os.fdopen(fd, 'rb') as f:
+                if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                    return {'path': encode_path(raw), 'kind': 'unavailable', 'error': 'FILE_CHANGED'}
+                h = hashlib.sha256()
+                for chunk in iter(lambda: f.read(1024 * 1024), b''):
+                    h.update(chunk)
+            return {'path': encode_path(raw), 'kind': 'regular_file', 'digest': 'sha256:' + h.hexdigest()}
         return {'path': encode_path(raw), 'kind': 'unsupported', 'error': 'UNSUPPORTED_FILE_TYPE'}
     except OSError:
         return {'path': encode_path(raw), 'kind': 'unavailable', 'error': 'FILE_UNREADABLE'}
+    finally:
+        for fd in reversed(opened):
+            os.close(fd)
 
 
 def capture_once(root, includes):
@@ -133,7 +148,9 @@ def capture_once(root, includes):
         if reserved(raw):
             continue
         subpath = root / os.fsdecode(raw)
-        sub = git(subpath, 'rev-parse', '--verify', 'HEAD', check=False) if subpath.is_dir() else None
+        top = git(subpath, 'rev-parse', '--show-toplevel', check=False) if subpath.is_dir() else None
+        initialized = top and top.returncode == 0 and Path(os.fsdecode(top.stdout.rstrip(b'\n'))).resolve() == subpath.resolve()
+        sub = git(subpath, 'rev-parse', '--verify', 'HEAD', check=False) if initialized else None
         if sub and sub.returncode == 0:
             status = git(subpath, 'status', '--porcelain=v1', '-z', '--untracked-files=normal', check=False)
             subs.append({'path': encode_path(raw), 'commit': sub.stdout.strip().decode('ascii'),
@@ -194,6 +211,7 @@ def syncdir(path):
             # Some filesystems do not support directory fsync; surface instead of silently claiming durability.
             import errno
             if e.errno in (errno.EINVAL, errno.ENOTSUP, getattr(errno, 'EOPNOTSUPP', errno.ENOTSUP)):
+                warnings.warn('Directory fsync is unsupported; durability is limited.', RuntimeWarning)
                 return False
             raise
     finally:
@@ -249,15 +267,27 @@ class Store:
 
     def check(self):
         m = load(self.base / 'manifest.json')
+        if not isinstance(m, dict):
+            raise TafError('STORE_INVALID', 'TAF manifest must be a JSON object.', 3)
         if m.get('schema_version') != '1.0':
             raise TafError('UNSUPPORTED_SCHEMA', 'Unsupported TAF schema.', 3)
         if m.get('storage_format') != 'json' or m.get('project_id') != 'PRJ-001':
             raise TafError('STORE_INVALID', 'Invalid TAF manifest.', 3)
         self.read('PRJ-001'); self.read('SCP-001')
-        if not self.ids('baseline', 'BASE'):
+        valid, _ = self.baselines()
+        if not valid:
             raise TafError('STORE_INVALID', 'No baseline record.', 3)
-        self.read(self.ids('baseline', 'BASE')[-1])
         return m
+
+    def baselines(self):
+        """Ignore unfinished creations when selecting a baseline, but report them."""
+        valid, incomplete = [], []
+        for rid in self.ids('baseline', 'BASE'):
+            if not (self.path(rid) / 'HEAD').exists():
+                incomplete.append(rid)
+            else:
+                valid.append(self.read(rid))
+        return valid, incomplete
 
     def ids(self, kind, prefix):
         d = self.base / 'records' / kind
@@ -279,7 +309,7 @@ class Store:
         except (OSError, ValueError) as e:
             raise TafError('STORE_INVALID', f'Cannot read HEAD for {rid}: {e}', 3) from e
         rec = load(d / 'revisions' / f'{n:06d}.json')
-        if rec.get('id') != rid or rec.get('record_version') != n or rec.get('type') != TYPES[rid.rsplit('-', 1)[0]]:
+        if not isinstance(rec, dict) or rec.get('id') != rid or rec.get('record_version') != n or rec.get('type') != TYPES[rid.rsplit('-', 1)[0]]:
             raise TafError('STORE_INVALID', 'Record envelope does not match its location.', 3)
         return rec
 
@@ -351,4 +381,7 @@ def initialize(root, gitdir):
                     'baseline_complete': baseline['capture_complete'], 'limitations': baseline['limitations']}
         finally:
             import shutil
-            shutil.rmtree(tmp, ignore_errors=True)
+            try:
+                shutil.rmtree(tmp)
+            except OSError:
+                warnings.warn(f'Could not remove temporary initialization directory: {tmp}', CleanupWarning)

@@ -1,0 +1,24 @@
+# TAF Core — Increment 1
+
+A local, repository-scoped foundation for TAF. This increment initializes a `.taf` store, captures a best-effort Git baseline, and stores immutable record revisions. It does not perform an engineering audit, run project commands, assess readiness, access the network, or edit application files.
+
+## Use
+
+Requires Python 3.11+, Git, and a local POSIX filesystem. macOS is the development environment; Linux support requires independent verification.
+
+```sh
+python -m pip install .
+cd /path/to/git/worktree
+taf init --json
+taf status --json
+taf baseline capture --json
+taf record show SCP-001 --json
+```
+
+Use `taf record update SCP-001 --file scope.json --expected-version 1` to update a scope. Baselines are immutable. Store revisions and Git state should be handled according to your project's confidentiality policy.
+
+## Boundaries
+
+A baseline is a best-effort fingerprint under the policy in the record, not a backup, filesystem snapshot, audit, or environment capture. It excludes `.taf`, temporary initialization directories, and ignored files by default. Explicit `--include` paths disclose their names and digests in the store. Git fingerprints may depend on Git version. Submodules are observed without recursively capturing their contents.
+
+Writers cooperate using POSIX advisory locks. Atomic rename and fsync guarantees depend on the underlying filesystem. Non-TAF writers can bypass the locking protocol. Initialization never intentionally replaces an existing `.taf` directory. Store history is local until the user chooses to commit it.

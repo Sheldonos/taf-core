@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taf-core"
+version = "0.1.0"
+description = "Repository-local TAF foundation"
+requires-python = ">=3.11"
+
+[project.scripts]
+taf = "taf.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 
 COMMON = {'id','type','record_version','title','status','created_at','updated_at','owner','metadata','transition_history'}
 FIELDS = {
+ 'coverage_assertion': {'assertion_kind','scope_ref','use_case_ref','environment','category','value','verification_ref','reason','recorded_by','supersedes_ref'},
  'run': {'profile','objective','scope_snapshot','baseline_snapshot','environment','gates','audit_inventory','audit_coverage','checkpoints','report','limitations','change_trigger','continues_run_ref','context_review','linked_records'},
  'project': {'purpose','repository'},
  'scope': {'objective','purpose_kind','included_use_cases','target_environments','exclusions'},
@@ -24,8 +25,9 @@ FIELDS = {
  'verification': {'claim','target_refs','method','result','context','attestation','evidence_refs','limitations','reason','supersedes_ref'},
  'evidence': {'kind','description','capture_context','location','observation','captured_by','limitations','digest','supersedes_ref'},
 }
-PREFIX = {'project':'PRJ','scope':'SCP','baseline':'BASE','use_case':'UC','requirement':'REQ','finding':'FND','capability':'CAP','asset':'AST','decision':'DEC','change':'CHG','verification':'VER','evidence':'EVD','run':'RUN'}
+PREFIX = {'project':'PRJ','scope':'SCP','baseline':'BASE','use_case':'UC','requirement':'REQ','finding':'FND','capability':'CAP','asset':'AST','decision':'DEC','change':'CHG','verification':'VER','evidence':'EVD','run':'RUN','coverage_assertion':'COV'}
 STATUS = {
+ 'coverage_assertion': {'recorded'},
  'run': {'pending','running','paused','blocked','completed','failed','cancelled'},
  'project': {'active','retired'}, 'scope': {'draft','active','retired'}, 'baseline': {'captured'},
  'use_case': {'draft','active','deferred','retired'}, 'requirement': {'draft','active','deferred','retired'},
@@ -36,6 +38,7 @@ STATUS = {
  'verification': {'completed'}, 'evidence': {'captured'},
 }
 REFS = {
+ 'coverage_assertion': {'supersedes_ref': {'coverage_assertion'}},
  'scope': {'included_use_cases': {'use_case'}}, 'use_case': {'capability_refs': {'capability'}},
  'requirement': {'use_case_refs': {'use_case'}},
  'finding': {'evidence_refs': {'evidence'},'affected_refs': {'use_case','requirement','capability','asset'},'verification_refs': {'verification'}},
@@ -257,6 +260,9 @@ def validate_record(rec, records, *, creating=False, legacy=False):
         for field in (('use_case_refs','requirement_refs') if kind=='capability' else ('capability_refs',)):
             for target in rec.get(field,[]) if isinstance(rec.get(field),list) else []:
                 if isinstance(target,str) and target in records and records[target].get('status')=='retired': error('TARGET_STATE',field,f'{target} is not in an eligible state.')
+    if kind=='coverage_assertion':
+        from .assertions import assertion_diagnostics
+        d.extend(assertion_diagnostics(rec,records))
     if kind=='run':
         from .runs import run_diagnostics
         d.extend(run_diagnostics(rec,records))
@@ -280,7 +286,7 @@ def model_diagnostics(records):
     for rec in records.values(): result.extend(validate_record(rec,records,legacy=rec.get('type') in ('project','scope','baseline')))
     # Supersession is directed and must not cycle. Decision links must be reciprocal.
     for rec in records.values():
-        if rec.get('type') not in ('decision','change','verification','evidence'): continue
+        if rec.get('type') not in ('decision','change','verification','evidence','coverage_assertion'): continue
         seen=set(); cur=rec
         while cur and isinstance(cur.get('supersedes_ref'),str):
             if cur['id'] in seen:

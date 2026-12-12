@@ -1,0 +1,25 @@
+{
+  "created_at": "2026-12-11T16:20:18.984234Z",
+  "exclusions": [],
+  "id": "SCP-001",
+  "included_use_cases": [],
+  "objective": "Discovery",
+  "owner": null,
+  "purpose_kind": "discovery",
+  "record_version": 3,
+  "status": "active",
+  "target_environments": [
+    "local"
+  ],
+  "title": "Initial scope",
+  "transition_history": [
+    {
+      "at": "2026-12-11T16:20:18.989765Z",
+      "from": "draft",
+      "reason": "ready",
+      "to": "active"
+    }
+  ],
+  "type": "scope",
+  "updated_at": "2026-12-11T16:20:18.989817Z"
+}

@@ -266,7 +266,7 @@ class Store:
         self.root = Path(root)
         self.base = self.root / '.taf'
 
-    def check(self):
+    def check_manifest(self):
         m = load(self.base / 'manifest.json')
         if not isinstance(m, dict):
             raise TafError('STORE_INVALID', 'TAF manifest must be a JSON object.', 3)
@@ -274,6 +274,10 @@ class Store:
             raise TafError('UNSUPPORTED_SCHEMA', 'Unsupported TAF schema.', 3)
         if m.get('storage_format') != 'json' or m.get('project_id') != 'PRJ-001':
             raise TafError('STORE_INVALID', 'Invalid TAF manifest.', 3)
+        return m
+
+    def check(self):
+        m = self.check_manifest()
         self.read('PRJ-001'); self.read('SCP-001')
         valid, _ = self.baselines()
         if not valid:

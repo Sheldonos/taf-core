@@ -18,6 +18,8 @@ TAF records project claims and observations; structural validation does not run 
 | change | CHG | draft | Summary, addressed items, affected assets and context |
 | verification | VER | completed | Immutable reported claim, method, result, context, attestation and evidence |
 | evidence | EVD | captured | Immutable observation or reference, capture context and limitations |
+| run | RUN | running | Operator-reported audit lifecycle and pinned report. See [run tracking](runs.md) |
+| coverage_assertion | COV | recorded | Append-only declaration of category applicability or a recovery check. See [coverage](trace-and-coverage.md#scoped-assertions) |
 
 All records have a store-assigned ID, type, revision, title, status, creation/update time, and optional owner. An optional `metadata` object is descriptive and has no authority. New types are stored under `.taf/records/<type>/<ID>/` using the increment 1 revision layout.
 

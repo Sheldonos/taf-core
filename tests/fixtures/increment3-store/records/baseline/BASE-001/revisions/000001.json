@@ -1,0 +1,38 @@
+{
+  "capture_complete": true,
+  "capture_policy": {
+    "consistency": "best_effort_two_matching_manifests",
+    "declared_relevant_paths": [],
+    "diff_options": [
+      "no-ext-diff",
+      "no-textconv",
+      "no-renames",
+      "binary",
+      "full-index"
+    ],
+    "excluded": [
+      ".taf/",
+      ".taf-init-*",
+      "Git-ignored paths"
+    ]
+  },
+  "created_at": "2026-12-11T16:20:18.985112Z",
+  "id": "BASE-001",
+  "limitations": [],
+  "owner": null,
+  "record_version": 1,
+  "repository_state": {
+    "commit": null,
+    "git_version": "git version 2.39.3 (Apple Git-146)",
+    "head_state": "unborn",
+    "staged_diff_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "submodules": [],
+    "unstaged_diff_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_entries": [],
+    "working_tree": "clean"
+  },
+  "status": "captured",
+  "title": "Repository baseline",
+  "type": "baseline",
+  "updated_at": "2026-12-11T16:20:18.985112Z"
+}

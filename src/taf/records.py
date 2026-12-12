@@ -4,7 +4,7 @@ from .core import TafError, jsonbytes, lock, now, syncdir, write_new
 from .model import (COMMON, FIELDS, PREFIX, REFS, STATUS, TRANSITIONS,
                     model_diagnostics, validate_record)
 
-APPEND_ONLY = {'baseline','verification','evidence'}
+APPEND_ONLY = {'baseline','verification','evidence','coverage_assertion'}
 INITIAL = {'scope':'draft','use_case':'draft','requirement':'draft','finding':'suspected','capability':'draft','asset':'draft','decision':'draft','change':'draft','verification':'completed','evidence':'captured'}
 LIMITATION = 'Structural validation does not establish behavioral correctness or evidence freshness.'
 
@@ -143,6 +143,9 @@ def validate(store,rid=None):
             raise TafError('RECORD_NOT_FOUND',f'Record {rid} does not exist.',3)
         ds=scan_diags+model_diagnostics(records)
         from .runs import validate_pins
+        from .assertions import assertion_pins
+        for item in records.values():
+            if item.get('type')=='coverage_assertion': ds.extend(assertion_pins(store,item))
         for item in records.values():
             if item.get('type')=='run': ds.extend(validate_pins(store,item))
         if rid: ds=[d for d in ds if d.get('record_id')==rid]

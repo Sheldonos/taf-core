@@ -1,10 +1,10 @@
-# TAF Core — Increments 1–3
+# TAF Core — Increments 1–4
 
-A local, repository-scoped foundation for TAF. It initializes a `.taf` store, captures a best-effort Git baseline, stores immutable record revisions, and validates a typed project model. It does not perform an engineering audit, run project commands, assess readiness, access the network, or edit application files.
+A local, repository-scoped foundation for TAF. It initializes a `.taf` store, captures a best-effort Git baseline, stores immutable record revisions, validates a typed project model, and traces recorded work through to its evidence. It does not perform an engineering audit, run project commands, assess readiness, access the network, or edit application files.
 
 ## Use
 
-Requires Python 3.11+, Git, and a local POSIX filesystem. macOS is the development environment; Linux support requires independent verification.
+Requires Python 3.11+, Git, and a local POSIX filesystem. CI runs on macOS and Ubuntu with Python 3.11 and 3.12.
 
 ```sh
 python -m pip install .
@@ -25,7 +25,7 @@ Writers cooperate using POSIX advisory locks. Atomic rename and fsync guarantees
 
 ## Verification
 
-Run the increment 1 suite with `PYTHONPATH=src python -m unittest discover -s tests -v`. The suite covers initialization, clean and dirty baselines, linked worktrees and submodules, record conflicts, locks, and interrupted writes. It uses fault injection for some filesystem failure paths. A non-UTF-8 filename test is skipped when the host filesystem refuses such names; a separate encoding round-trip remains exercised.
+Run the full acceptance suite with `PYTHONPATH=src python -m unittest discover -s tests -v`. The suite covers initialization, clean and dirty baselines, linked worktrees and submodules, record conflicts, locks, interrupted writes, model validation, audit runs, historical traces, and coverage reports. It uses fault injection for some filesystem failure paths. A non-UTF-8 filename test is skipped when the host filesystem refuses such names; a separate encoding round-trip remains exercised.
 
 `.taf/` and `.taf-init-*` are excluded from fingerprints. Baselines identify Git-visible state under their recorded policy, and are not backups. Unfinished baseline directories are reported rather than treated as current; IDs and revision numbers are not reused. Explicit include paths are hashed without following symlinked parent directories. Directory fsync limitations are reported when the host does not support them.
 
@@ -36,3 +36,7 @@ Typed record creation, optimistic updates, transitions, and reference validation
 ## Increment 3 run tracking
 
 `taf run` tracks an operator-reported audit through gates, checkpoints, and a final report with pinned record revisions. See [the run guide](docs/runs.md). It does not perform the audit, determine evidence freshness, or compute readiness.
+
+## Increment 4 trace and coverage
+
+Use `taf trace` to follow recorded relationships and `taf coverage` to inspect a scope. `taf coverage explain` shows how each rule applies to one use case. These views are read-only. See the [trace and coverage guide](docs/trace-and-coverage.md) for completed-run snapshots, scoped declarations, and examples.

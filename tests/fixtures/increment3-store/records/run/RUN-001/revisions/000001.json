@@ -1,0 +1,102 @@
+{
+  "audit_coverage": {},
+  "audit_inventory": null,
+  "baseline_snapshot": {
+    "record_id": "BASE-001",
+    "record_version": 1
+  },
+  "change_trigger": null,
+  "checkpoints": [],
+  "context_review": null,
+  "continues_run_ref": null,
+  "created_at": "2026-12-11T16:20:18.991460Z",
+  "environment": "local",
+  "gates": {
+    "design": {
+      "events": [],
+      "state": "not_run"
+    },
+    "gap_analysis": {
+      "events": [],
+      "state": "not_run"
+    },
+    "independent_verification": {
+      "events": [],
+      "state": "not_run"
+    },
+    "initiate": {
+      "events": [
+        {
+          "at": "2026-12-11T16:20:18.991443Z",
+          "reason": "Run context recorded.",
+          "state": "pass"
+        }
+      ],
+      "evidence_refs": [],
+      "reason": "Run context recorded.",
+      "record_refs": [
+        {
+          "record_id": "SCP-001",
+          "record_version": 3
+        },
+        {
+          "record_id": "BASE-001",
+          "record_version": 1
+        }
+      ],
+      "state": "pass"
+    },
+    "product_decisions": {
+      "events": [],
+      "state": "not_run"
+    },
+    "release_report": {
+      "events": [],
+      "state": "not_run"
+    },
+    "remediation": {
+      "events": [],
+      "state": "not_run"
+    },
+    "repository_discovery": {
+      "events": [],
+      "state": "not_run"
+    },
+    "scope_definition": {
+      "events": [],
+      "state": "not_run"
+    },
+    "technical_audit": {
+      "events": [],
+      "state": "not_run"
+    },
+    "triage": {
+      "events": [],
+      "state": "not_run"
+    },
+    "user_journeys": {
+      "events": [],
+      "state": "not_run"
+    },
+    "validation": {
+      "events": [],
+      "state": "not_run"
+    }
+  },
+  "id": "RUN-001",
+  "limitations": [],
+  "linked_records": [],
+  "objective": "Audit",
+  "owner": null,
+  "profile": "full_baseline",
+  "record_version": 1,
+  "report": null,
+  "scope_snapshot": {
+    "record_id": "SCP-001",
+    "record_version": 3
+  },
+  "status": "running",
+  "title": "Audit",
+  "type": "run",
+  "updated_at": "2026-12-11T16:20:18.991460Z"
+}

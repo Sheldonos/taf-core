@@ -43,7 +43,7 @@ STATES = {'not_run','in_progress','pass','fail','blocked','not_applicable','omit
 PROFILES = {'full_baseline','scoped_assessment','change_reassessment'}
 TERMINAL = {'pass','fail','blocked','not_applicable','omitted'}
 MAX_BYTES = 10*1024*1024
-NO_FRESHNESS = 'TAF tracks operator-reported work and does not assess evidence freshness or compute readiness.'
+NO_FRESHNESS = 'This run tracks operator-reported work. It does not assess evidence freshness or compute readiness. Use taf assess for a scoped decision.'
 
 
 def pin(store, ref, expected_types=None):
@@ -83,8 +83,14 @@ def write_run(store,old,new):
     return write_locked(store,old,new)
 
 
-def start(store, profile, scope, baseline, objective, environment, title=None, details=None, continues=None):
+def start(store, profile, scope, baseline, objective, environment, title=None, details=None, continues=None, impact_id=None, plan_digest=None):
     if profile not in PROFILES or not nonempty(objective) or not nonempty(environment): raise TafError('INVALID_INPUT','A valid profile, objective, and environment are required.',3)
+    if impact_id and profile!='change_reassessment':
+        raise TafError('INVALID_INPUT','An impact requires a change reassessment.',3)
+    if plan_digest and not impact_id:
+        raise TafError('INVALID_INPUT','Select an impact before supplying a plan digest.',3)
+    if impact_id and details is None:
+        details={'description':'Reassess '+impact_id,'selection_rationale':'All actions in the pinned plan','excluded_areas':[]}
     if details is None: details={}
     if not isinstance(details,dict): raise TafError('INVALID_INPUT','Run details must be an object.',3)
     allowed={'description','change_refs','selection_rationale','excluded_areas','reused_evidence_refs','reuse_rationale'}
@@ -109,6 +115,9 @@ def start(store, profile, scope, baseline, objective, environment, title=None, d
                 'gates':gates,'audit_inventory':None,'audit_coverage':{},'checkpoints':[],
                 'report':None,'limitations':[],'change_trigger':details if profile=='change_reassessment' else None,
                 'continues_run_ref':continuation,'context_review':None,'linked_records':[]}
+        if impact_id:
+            from .reassessment import start_locked
+            fields['reassessment_basis']=start_locked(store,impact_id,scope_ref,baseline_ref,environment,details,plan_digest)
         return store.create('run','RUN',fields)
 
 
@@ -370,7 +379,13 @@ def set_run_state(store,rid,state,reason,expected):
 
 def resume(store,rid,expected,disposition=None):
     # Capture outside the store lock, then reject stale expected versions.
-    observed=baseline_fields(store.root)
+    from .comparison import observe, compare
+    original=get_run(store,rid,expected)
+    previous=read_revision(store,original['baseline_snapshot']['record_id'],original['baseline_snapshot']['record_version'])
+    if previous.get('impact_manifest') or previous['capture_policy']['declared_relevant_paths']:
+        observed=observe(store.root,previous)
+    else:
+        observed=baseline_fields(store.root)
     with lock(store.base/'locks/store.lock'):
         old=get_run(store,rid,expected)
         if old['status'] not in ('paused','blocked'): raise TafError('INVALID_TRANSITION','Only a paused or blocked run can resume.',3)
@@ -382,6 +397,13 @@ def resume(store,rid,expected,disposition=None):
         else: comparison='repository_changed'
         run=copy.deepcopy(old); run['status']='running'; run['context_review']={'state':comparison,'observed_at':now(),'operator_disposition':disposition,
             'limitation':'Repository fingerprint only; external services and runtime environments were not assessed.'}
+        if previous.get('impact_manifest') or run.get('reassessment_basis'):
+            review=compare(store.root,baseline,observed)
+            run['context_review']['impact_preview']=review
+            if review['comparison_state'] in ('indeterminate','incompatible'):
+                run['context_review']['state']='comparison_indeterminate'
+            elif review['comparison_state']=='changed':
+                run['context_review']['state']='repository_changed'
         return write_run(store,old,run)
 
 
@@ -420,7 +442,7 @@ def status(store,rid):
 
 def complete(store,rid,report,expected):
     if not isinstance(report,dict): raise TafError('INVALID_REPORT','Report must be an object.',3)
-    allowed={'recorded_recommendation','open_findings','unresolved_gates','omissions','limitations','reviewed_records','reused_evidence_refs'}
+    allowed={'action_results','recorded_recommendation','open_findings','unresolved_gates','omissions','limitations','reviewed_records','reused_evidence_refs'}
     if set(report)-allowed: raise TafError('INVALID_REPORT','Unknown report field.',3)
     recommendation=report.get('recorded_recommendation')
     if not isinstance(recommendation,dict) or recommendation.get('value') not in ('go','go_with_conditions','no_go') or not nonempty(recommendation.get('recommended_by')) or not nonempty(recommendation.get('rationale')):
@@ -433,6 +455,11 @@ def complete(store,rid,report,expected):
         old=get_run(store,rid,expected)
         if old['status']!='running': raise TafError('INVALID_TRANSITION','Run must be running.',3)
         run=copy.deepcopy(old)
+        if run.get('reassessment_basis'):
+            from .reassessment import complete_locked
+            report=complete_locked(store,run,report)
+        elif 'action_results' in report:
+            raise TafError('INVALID_REPORT','Action results require a pinned reassessment plan.',3)
         context=run.get('context_review') or {}
         if context.get('state') in ('repository_changed','comparison_indeterminate'):
             if not nonempty(context.get('operator_disposition')): raise TafError('CONTEXT_REVIEW_REQUIRED','A changed or indeterminate context needs an operator disposition.',3)
@@ -489,6 +516,7 @@ def complete(store,rid,report,expected):
             elif isinstance(obj,list):
                 for value in obj: collect_pins(value)
         collect_pins(run)
+        collect_pins(report.get('action_results',[]))
         reviewed=list(all_refs.values())
         reused=pin_many(store,report.get('reused_evidence_refs',[]),{'evidence'})
         reused+=run.get('change_trigger',{}).get('reused_evidence_refs',[]) if isinstance(run.get('change_trigger'),dict) else []

@@ -25,7 +25,9 @@ REL = {
         "requirement_refs": "satisfies_requirement",
         "asset_refs": "implemented_by_asset",
     },
-    "asset": {"capability_refs": "implements_capability"},
+    "asset": {"capability_refs": "implements_capability","dependency_refs":"depends_on_asset"},
+    "applicability":{"supersedes_ref":"supersedes"},
+    "readiness":{"supersedes_ref":"supersedes"},
     "decision": {
         "affected_refs": "affects",
         "supersedes_ref": "supersedes",
@@ -93,6 +95,7 @@ def exact(store, ref):
 # Only schema-defined pin locations are relationships. Metadata, limitations,
 # and operator prose can contain arbitrary JSON, including lookalike pins.
 RUN_FIELDS = {
+    "impact_refs": {"impact"}, "applicability_refs":{"applicability"}, "verification_ref":{"verification"}, "applicability_ref":{"applicability"}, "subject_ref":None,
     "scope_snapshot": {"scope"},
     "baseline_snapshot": {"baseline"},
     "continues_run_ref": {"run"},
@@ -156,11 +159,18 @@ def pins(run):
         yield from fields(item, f"audit_coverage.{name}.", ("finding_refs", "evidence_refs"))
     for i, item in array(run.get("checkpoints")):
         yield from fields(item, f"checkpoints[{i}].", ("baseline_ref",))
+    basis=run.get("reassessment_basis")
+    yield from fields(basis,"reassessment_basis.",("impact_refs","applicability_refs"))
+    if isinstance(basis,dict):
+        for i,item in array(basis.get("required_actions")):
+            yield from fields(item,f"reassessment_basis.required_actions[{i}].",("subject_ref",))
     report = run.get("report")
     yield from fields(
         report, "report.", ("scope_ref", "baseline_ref", "reviewed_records", "reused_evidence_refs")
     )
     if isinstance(report, dict):
+        for i, item in array(report.get("action_results")):
+            yield from fields(item,f"report.action_results[{i}].",("verification_ref","applicability_ref"))
         for i, item in array(report.get("open_findings")):
             yield from fields(item, f"report.open_findings[{i}].", ("finding_ref",))
 
@@ -309,8 +319,10 @@ def _capture_locked(store, run_id=None):
         current = {r["id"]: r for r in nodes.values()}
         diagnostics.extend(model_diagnostics(current))
         from .runs import validate_pins
+        from .assessment import pin_diagnostics
 
         for r in current.values():
+            diagnostics.extend(pin_diagnostics(store,r))
             if r.get("type") == "coverage_assertion":
                 diagnostics.extend(assertion_pins(store, r))
             if r.get("type") == "run":
@@ -355,6 +367,7 @@ def resolve(snap, rid, exact_version=None):
 
 
 def build_graph(snap):
+    from .assessment import exact_fields
     edges = []
     missing_pins = {
         (d.get("record_id"), d.get("field")) for d in snap["diagnostics"] if d["code"] == "MISSING_REVISION"
@@ -414,9 +427,20 @@ def build_graph(snap):
                 continue
             for item in value if is_list else [value]:
                 edge(source, item, relation, field, REFS[kind][field])
+        if kind == "scope" and isinstance(rec.get("required_gates"), list):
+            for i, gate in enumerate(rec["required_gates"]):
+                if not isinstance(gate, dict) or "target_ref" not in gate:
+                    continue
+                field = f"required_gates[{i}]"
+                edge(source, gate["target_ref"], "requires_target", field+".target_ref", {"use_case","capability","asset","requirement","finding"})
+                if isinstance(gate.get("verification_refs"), list):
+                    for vid in gate["verification_refs"]:
+                        edge(source, vid, "requires_verification", field+".verification_refs", {"verification"})
         context_field = {"verification": "context", "evidence": "capture_context"}.get(kind)
         if context_field and isinstance(ctx := rec.get(context_field), dict) and ctx.get("baseline_ref"):
             edge(source, ctx["baseline_ref"], "uses_baseline", context_field + ".baseline_ref", {"baseline"})
+        for path,ref,allowed in exact_fields(rec):
+            pinned_edge(source,ref,"assesses_record" if kind!="verification" else "verified_revision",path,allowed)
         if kind == "coverage_assertion":
             for field, allowed in ASSERTION_FIELDS.items():
                 if rec.get(field) is not None:

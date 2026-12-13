@@ -1,6 +1,6 @@
-# Increment 3: operator-reported audit runs
+# Operator-reported audit runs
 
-TAF tracks a finite audit and its recorded gates. It does not inspect source, execute tests, make product decisions, assess evidence freshness, or compute readiness. A final Go, Go With Conditions, or No-Go is an operator's recorded recommendation, not a TAF-computed verdict.
+An audit run tracks work performed by the operator. Its final report contains a recommendation. Use the separate [readiness evaluator](release.md) to check current evidence against the release gates.
 
 An active scope and an existing baseline are required to start. The run pins their exact revisions. A material scope change requires a new run; `--continues RUN-001` links it to an earlier run. An initialized default scope is draft: update it with an objective, `purpose_kind` (`discovery` or `use_case_assessment`), and target environments, then transition it to `active` before starting.
 
@@ -11,7 +11,7 @@ taf run status RUN-001 --json
 taf run list --scope SCP-001 --json
 ```
 
-Profiles are `full_baseline`, `scoped_assessment`, and `change_reassessment`. The latter requires `--details` pointing to JSON with `description`, `selection_rationale`, and `excluded_areas`. Optional `change_refs` and `reused_evidence_refs` are pinned; reuse requires `reuse_rationale` and a freshness limitation in the final report. The operator selects affected scope; TAF does not infer impact.
+Profiles are `full_baseline`, `scoped_assessment` and `change_reassessment`. Use [a recorded impact and reassessment plan](release.md#5-reassess-and-preserve-the-result) for a change-driven run. For a manually scoped reassessment, pass `--details` pointing to JSON with `description`, `selection_rationale` and `excluded_areas`. TAF pins optional `change_refs` and `reused_evidence_refs`. Reuse requires `reuse_rationale` and a freshness limitation in the final report.
 
 ## Gates and audit coverage
 

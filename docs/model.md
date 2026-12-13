@@ -1,6 +1,6 @@
-# Increment 2: record model
+# Record model
 
-TAF records project claims and observations; structural validation does not run an audit or tests, establish that evidence proves a claim, assess evidence freshness, or determine readiness. `verified_fixed` means that a matching passing verification with evidence was recorded in the verification's context.
+TAF records project claims and observations. Structural validation checks their shape and relationships. Use [freshness and readiness](release.md) to assess their applicability. `verified_fixed` means that a matching passing verification with evidence was recorded in the verification's context.
 
 ## Records
 
@@ -20,6 +20,11 @@ TAF records project claims and observations; structural validation does not run 
 | evidence | EVD | captured | Immutable observation or reference, capture context and limitations |
 | run | RUN | running | Operator-reported audit lifecycle and pinned report. See [run tracking](runs.md) |
 | coverage_assertion | COV | recorded | Append-only declaration of category applicability or a recovery check. See [coverage](trace-and-coverage.md#scoped-assertions) |
+| impact | IMP | recorded | Immutable change comparison, causal paths, unknown items and prior decisions |
+| applicability | APP | assessed | Reviewer decision for one evidence relationship and context |
+| readiness | RDY | go, go_with_conditions or no_go | Evaluated gates and pinned inputs |
+
+The [published record schema](../schemas/record.schema.json) covers stored envelopes, permitted fields and typed IDs. Use the [release commands](release.md) to create IMP, APP and RDY records and pin verification inputs. Structural validation checks the stored contracts and pinned revisions. Earlier stores remain readable without a migration.
 
 All records have a store-assigned ID, type, revision, title, status, creation/update time, and optional owner. An optional `metadata` object is descriptive and has no authority. New types are stored under `.taf/records/<type>/<ID>/` using the increment 1 revision layout.
 

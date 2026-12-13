@@ -4,7 +4,7 @@ from .core import TafError, jsonbytes, lock, now, syncdir, write_new
 from .model import (COMMON, FIELDS, PREFIX, REFS, STATUS, TRANSITIONS,
                     model_diagnostics, validate_record)
 
-APPEND_ONLY = {'baseline','verification','evidence','coverage_assertion'}
+APPEND_ONLY = {'baseline','verification','evidence','coverage_assertion','impact','applicability','readiness'}
 INITIAL = {'scope':'draft','use_case':'draft','requirement':'draft','finding':'suspected','capability':'draft','asset':'draft','decision':'draft','change':'draft','verification':'completed','evidence':'captured'}
 LIMITATION = 'Structural validation does not establish behavioral correctness or evidence freshness.'
 
@@ -30,7 +30,7 @@ def fail_diagnostics(diags):
         raise exc
 
 
-def add(store, value):
+def add(store, value, *, confirmed_scope=None):
     if not isinstance(value,dict): raise TafError('INVALID_RECORD','Input must be a JSON object.',3)
     kind=value.get('type')
     if not isinstance(kind,str) or kind not in INITIAL: raise TafError('INVALID_TYPE','Record type cannot be created using this command.',3)
@@ -41,6 +41,11 @@ def add(store, value):
     candidate=dict(value,status=status)
     with lock(store.base/'locks/store.lock'):
         records=snapshot(store)
+        if confirmed_scope is not None:
+            from .assessment import confirm_basis
+            confirm_basis(store,candidate,records,confirmed_scope)
+        elif 'verification_basis' in candidate:
+            raise TafError('INVALID_RECORD','Use taf verify record to confirm a verification basis.',3)
         # Validation does not depend on an ID for a new record.
         fail_diagnostics(validate_record(candidate,records,creating=True))
         fields={k:v for k,v in candidate.items() if k!='type'}
@@ -127,7 +132,7 @@ def transition(store,rid,to,reason,expected,verification=None,replacement=None):
         return write_locked(store,old,candidate)
 
 
-def validate(store,rid=None):
+def validate(store,rid=None,*,freshness=False):
     with lock(store.base/'locks/store.lock'):
         records={}; scan_diags=[]
         for kind,prefix in PREFIX.items():
@@ -144,10 +149,22 @@ def validate(store,rid=None):
         ds=scan_diags+model_diagnostics(records)
         from .runs import validate_pins
         from .assertions import assertion_pins
+        from .assessment import pin_diagnostics
         for item in records.values():
+            ds.extend(pin_diagnostics(store,item))
             if item.get('type')=='coverage_assertion': ds.extend(assertion_pins(store,item))
         for item in records.values():
             if item.get('type')=='run': ds.extend(validate_pins(store,item))
         if rid: ds=[d for d in ds if d.get('record_id')==rid]
         result='invalid' if errors(ds) else ('valid_with_incomplete_drafts' if any(d['severity']=='incomplete' for d in ds) else 'valid')
-        return {'domain_result':result,'diagnostics':ds,'limitations':[LIMITATION]}
+        response={'domain_result':result,'diagnostics':ds,'limitations':[LIMITATION]}
+        if freshness:
+            from .integrity import inspect
+            response['validation_scope']='structural_including_freshness_contracts'
+            response['evidence_integrity']=[]
+            for item in records.values():
+                if item['type']!='evidence' or (rid and rid!=item['id']): continue
+                status,reason=inspect(store.root,item)
+                response['evidence_integrity'].append({'record_id':item['id'],'integrity':status,'reason_code':reason})
+                if reason: ds.append({'code':reason,'severity':'warning','record_id':item['id'],'field':'location','message':'Evidence needs review before reuse.'})
+        return response

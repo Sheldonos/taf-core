@@ -8,7 +8,7 @@ from .core import CleanupWarning, Store, TafError, baseline_fields, initialize, 
 from . import records as record_service
 from .model import PREFIX
 from . import runs
-from . import assertions, graph, coverage
+from . import assertions, graph, coverage, assessment_cli
 
 
 class ArgumentError(Exception):
@@ -20,14 +20,18 @@ class JsonArgumentParser(argparse.ArgumentParser):
 
 def parser():
     p = JsonArgumentParser(prog='taf', description='TAF Core')
+    from . import __version__
+    p.add_argument('--version', action='version', version='%(prog)s ' + __version__)
     subs = p.add_subparsers(dest='command', required=True)
     def options(q, inherit=False):
         q.add_argument('--project', default=argparse.SUPPRESS if inherit else '.')
         q.add_argument('--json', action='store_true', default=argparse.SUPPRESS if inherit else False)
+    assessment_cli.register(subs, options)
     i = subs.add_parser('init'); options(i)
     s = subs.add_parser('status'); options(s)
     b = subs.add_parser('baseline'); bs = b.add_subparsers(dest='action', required=True)
     c = bs.add_parser('capture'); options(c); c.add_argument('--include', action='append', default=[])
+    c.add_argument('--with-impact', action='store_true')
     r = subs.add_parser('record'); rs = r.add_subparsers(dest='action', required=True)
     show = rs.add_parser('show'); options(show); show.add_argument('id')
     update = rs.add_parser('update'); options(update); update.add_argument('id'); update.add_argument('--file', required=True); update.add_argument('--expected-version', required=True, type=int)
@@ -35,8 +39,10 @@ def parser():
     listing = rs.add_parser('list'); options(listing); listing.add_argument('--type', choices=sorted(PREFIX))
     trans = rs.add_parser('transition'); options(trans); trans.add_argument('id'); trans.add_argument('--to', required=True); trans.add_argument('--reason', required=True); trans.add_argument('--expected-version', required=True, type=int); trans.add_argument('--verification'); trans.add_argument('--replacement')
     validate = subs.add_parser('validate'); options(validate); validate.add_argument('--record')
+    validate.add_argument('--freshness',action='store_true')
     run = subs.add_parser('run'); sub = run.add_subparsers(dest='action', required=True)
     start = sub.add_parser('start'); options(start); start.add_argument('--profile',required=True,choices=sorted(runs.PROFILES)); start.add_argument('--scope',required=True); start.add_argument('--baseline',required=True); start.add_argument('--objective',required=True); start.add_argument('--environment',required=True); start.add_argument('--title'); start.add_argument('--details'); start.add_argument('--continues')
+    start.add_argument('--impact'); start.add_argument('--plan-digest')
     st = sub.add_parser('status'); options(st); st.add_argument('id')
     ls = sub.add_parser('list'); options(ls); ls.add_argument('--scope')
     gate = sub.add_parser('gate'); gates = gate.add_subparsers(dest='gate_action',required=True)
@@ -70,6 +76,8 @@ def parser():
         q.add_argument('--environment', required=required)
         q.add_argument('--baseline', default=argparse.SUPPRESS if required else None)
         q.add_argument('--policy', default=argparse.SUPPRESS if required else coverage.POLICY)
+        q.add_argument('--freshness',action='store_true',default=argparse.SUPPRESS if required else False)
+        q.add_argument('--configuration',default=argparse.SUPPRESS if required else None)
 
     cov = subs.add_parser('coverage', help='Report use-case coverage for a scope and environment')
     coverage_options(cov, False)
@@ -86,9 +94,14 @@ def parser():
 
 
 def execute(a):
+    if a.command=='schema':
+        from .schema import record_schema
+        return {'domain_result':'ok','schema':record_schema()}
     root, gd = repo(a.project)
     if a.command == 'init': return initialize(root, gd)
     store = Store(root)
+    if a.command in assessment_cli.COMMANDS:
+        return assessment_cli.execute(a,store)
     if a.command in ('trace', 'coverage'):
         if getattr(a, 'coverage_action', None) == 'assertion':
             store.check()
@@ -102,11 +115,13 @@ def execute(a):
         if a.command == 'trace':
             depth = a.depth if a.depth is not None else (64 if a.to else 1)
             return graph.traverse(snap, a.id, a.direction, depth, a.max_nodes, a.max_edges, a.to)
-        return coverage.coverage(snap, a.scope, a.environment, a.baseline, a.policy, getattr(a,'use_case',None))
+        view = coverage.coverage(snap, a.scope, a.environment, a.baseline, a.policy, getattr(a,'use_case',None))
+        return assessment_cli.extend_coverage(store,snap,view,a) if a.freshness else view
     manifest = store.check()
-    if a.command == 'validate': return record_service.validate(store, a.record)
+    if a.command == 'validate':
+        return record_service.validate(store,a.record,freshness=a.freshness)
     if a.command == 'run':
-        if a.action=='start': rec=runs.start(store,a.profile,a.scope,a.baseline,a.objective,a.environment,a.title,load(Path(a.details)) if a.details else None,a.continues)
+        if a.action=='start': rec=runs.start(store,a.profile,a.scope,a.baseline,a.objective,a.environment,a.title,load(Path(a.details)) if a.details else None,a.continues,a.impact,a.plan_digest)
         elif a.action=='status': return {'domain_result':'ok',**runs.status(store,a.id)}
         elif a.action=='list':
             with lock(store.base/'locks'/'store.lock'):
@@ -142,8 +157,11 @@ def execute(a):
                 'diagnostics': [{'code': 'INCOMPLETE_BASELINE_RECORD', 'severity': 'warning', 'message': f'Unfinished baseline record: {rid}'} for rid in incomplete],
                 'temporary_directories': sorted(p.name for p in root.glob('.taf-init-*') if p.is_dir())}
     if a.command == 'baseline':
-        fields = baseline_fields(root, a.include)
+        fields = baseline_fields(root, a.include, a.with_impact)
         with lock(store.base / 'locks' / 'store.lock'):
+            if a.with_impact:
+                from .assessment import MODEL_TYPES, vector
+                fields['model_refs']=vector(record_service.snapshot(store),MODEL_TYPES)
             rec = store.create('baseline', 'BASE', fields)
         return {'domain_result': 'captured', 'record_refs': [rec['id']], 'baseline_complete': rec['capture_complete'], 'limitations': rec['limitations'],
                 'diagnostics': ([{'code': 'EXPLICIT_INCLUDE', 'severity': 'warning', 'message': 'Included path names and digests are stored in the baseline.'}] if a.include else [])}
@@ -227,6 +245,8 @@ def format_graph_result(result):
                 lines.append(f"    {row['record']}  {row['status']}")
             for check in u['verifications']:
                 lines.append(check_line(check))
+                if isinstance(check['freshness'],list):
+                    lines.extend(f"      {d['target_ref']['record_id']}  {d['state']}" for d in check['freshness'])
                 if result.get('command') == 'taf coverage explain':
                     lines.extend(relationship(e) for e in check['targets'])
                     lines.append('      ' + check['evidence_coverage']['explanation'])
@@ -263,9 +283,9 @@ def main():
         try:
             result = {'command': name, 'execution_status': 'completed', 'diagnostics': [], **execute(a)}
             invalid = a.command == 'validate' and result['domain_result'] == 'invalid'
-            model_error = a.command in ('trace', 'coverage') and any(
+            model_error = a.command in ({'trace','coverage'} | assessment_cli.COMMANDS) and any(
                 d.get('severity') == 'error' for d in result['diagnostics'])
-            code = 1 if invalid or model_error else 0
+            code = 1 if invalid or model_error or result['domain_result']=='no_go' else 0
         except TafError as e:
             result = {'command': name, 'execution_status': 'failed', 'domain_result': 'error',
                       'diagnostics': getattr(e, 'diagnostics', [{'code': e.code, 'severity': 'error', 'message': str(e)}])}
@@ -277,6 +297,8 @@ def main():
         result['diagnostics'].extend({'code': 'CLEANUP_INCOMPLETE' if issubclass(w.category, CleanupWarning) else 'DURABILITY_LIMITED', 'severity': 'warning', 'message': str(w.message)} for w in observed_warnings)
     if a.json:
         print(json.dumps(result, ensure_ascii=True))
+    elif a.command in assessment_cli.COMMANDS and any(field in result for field in ('impact','plan','checks','assessment')):
+        print(assessment_cli.format_result(result))
     elif a.command in ('trace','coverage') and result.get('domain_result') in ('trace_reported','coverage_reported'):
         print(format_graph_result(result))
     else:

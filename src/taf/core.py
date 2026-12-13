@@ -87,8 +87,10 @@ def safe_include(root, value):
     return os.fsencode(value)
 
 
-def entry(root, raw):
+def entry(root, raw, *, details=False, distinguish_missing=False):
     parts = raw.split(b'/')
+    if any(part in (b'', b'.', b'..') or b'\0' in part for part in parts):
+        raise TafError('INVALID_PATH', 'Expected a relative path inside the repository.', 3)
     opened = []
     try:
         # Resolve every component relative to an open directory without following
@@ -104,23 +106,30 @@ def entry(root, raw):
             return {'path': encode_path(raw), 'kind': 'symlink', 'digest': sha(target)}
         if stat.S_ISREG(s.st_mode):
             flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0)
-            fd = os.open(parts[-1], flags, dir_fd=directory)
+            fd = os.open(parts[-1], flags | os.O_NONBLOCK, dir_fd=directory)
             with os.fdopen(fd, 'rb') as f:
                 if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
                     return {'path': encode_path(raw), 'kind': 'unavailable', 'error': 'FILE_CHANGED'}
                 h = hashlib.sha256()
                 for chunk in iter(lambda: f.read(1024 * 1024), b''):
                     h.update(chunk)
-            return {'path': encode_path(raw), 'kind': 'regular_file', 'digest': 'sha256:' + h.hexdigest()}
+                end = os.fstat(f.fileno())
+                def stamp(st):
+                    return st.st_dev, st.st_ino, st.st_size, st.st_mode, st.st_mtime_ns, st.st_ctime_ns
+                if stamp(s) != stamp(end) or stamp(end) != stamp(os.stat(parts[-1], dir_fd=directory, follow_symlinks=False)):
+                    return {'path': encode_path(raw), 'kind': 'unavailable', 'error': 'FILE_CHANGED'}
+            mode = {'mode': '100755' if end.st_mode & stat.S_IXUSR else '100644'} if details else {}
+            return {'path': encode_path(raw), 'kind': 'regular_file', 'digest': 'sha256:' + h.hexdigest(), **mode}
         return {'path': encode_path(raw), 'kind': 'unsupported', 'error': 'UNSUPPORTED_FILE_TYPE'}
-    except OSError:
-        return {'path': encode_path(raw), 'kind': 'unavailable', 'error': 'FILE_UNREADABLE'}
+    except OSError as e:
+        error = 'ENOENT' if distinguish_missing and isinstance(e, FileNotFoundError) else 'FILE_UNREADABLE'
+        return {'path': encode_path(raw), 'kind': 'unavailable', 'error': error}
     finally:
         for fd in reversed(opened):
             os.close(fd)
 
 
-def capture_once(root, includes):
+def capture_once(root, includes, with_impact=False):
     head = git(root, 'rev-parse', '--verify', 'HEAD', check=False)
     unborn = head.returncode != 0
     commit = None if unborn else head.stdout.strip().decode('ascii')
@@ -162,24 +171,34 @@ def capture_once(root, includes):
             subs.append({'path': encode_path(raw), 'commit': None, 'dirty': None})
             limitations.append({'code': 'SUBMODULE_UNAVAILABLE', 'path': encode_path(raw)})
     version = git(root, '--version').stdout.decode('utf-8', 'replace').strip()
-    return {'head_state': 'unborn' if unborn else 'commit', 'commit': commit, 'git_version': version,
+    extra = {}
+    if with_impact:
+        from .comparison import path_manifest
+        extra['impact_manifest'] = path_manifest(root, listing, entries, subs)
+    return {**extra, 'head_state': 'unborn' if unborn else 'commit', 'commit': commit, 'git_version': version,
             'staged_diff_digest': sha(staged), 'unstaged_diff_digest': sha(unstaged),
             'untracked_entries': entries, 'submodules': subs,
             'working_tree': 'dirty' if staged or unstaged or entries or any(s['dirty'] for s in subs) else 'clean',
             'limitations': limitations}
 
 
-def capture(root, include=()):
+def capture(root, include=(), with_impact=False):
     paths = [safe_include(root, p) for p in include]
-    a = capture_once(root, paths)
-    b = capture_once(root, paths)
+    a = capture_once(root, paths, with_impact)
+    b = capture_once(root, paths, with_impact)
     if a != b:
-        c = capture_once(root, paths)
+        c = capture_once(root, paths, with_impact)
         if b != c:
             c['limitations'].append({'code': 'BASELINE_UNSTABLE'})
         b = c
     limitations = b.pop('limitations')
-    return {'repository_state': b,
+    extra = {}
+    if with_impact:
+        manifest = b.pop('impact_manifest')
+        if limitations:
+            manifest['complete'] = False
+        extra['impact_manifest'] = manifest
+    return {**extra, 'repository_state': b,
             'capture_policy': {'excluded': ['.taf/', '.taf-init-*', 'Git-ignored paths'],
                                'declared_relevant_paths': [encode_path(p) for p in paths],
                                'consistency': 'best_effort_two_matching_manifests',
@@ -355,8 +374,8 @@ class Store:
             return rec
 
 
-def baseline_fields(root, includes=()):
-    return {'title': 'Repository baseline', 'status': 'captured', **capture(root, includes)}
+def baseline_fields(root, includes=(), with_impact=False):
+    return {'title': 'Repository baseline', 'status': 'captured', **capture(root, includes, with_impact)}
 
 
 def initialize(root, gitdir):

@@ -1,4 +1,4 @@
-# Increment 4 traceability and coverage
+# Traceability and coverage
 
 Use `taf trace` to follow a recorded relationship. Use `taf coverage` to inspect the checks, evidence, and gaps for a scope. Both commands read the local store without running checks, fetching evidence, or writing to the project. Only `taf coverage assertion add` creates a record.
 
@@ -61,7 +61,7 @@ The default and only supported policy is `taf-use-case-core-v1`. It evaluates us
 | Recovery | Report the use case's recovery definition separately from any operator-declared recovery check and its recorded outcome. |
 | Categories | Show workflow, rule, command, skill, mode, integration, prompt, and logic separately. An absent category defaults to `not_declared`. A gap applies to a category only when a linked asset or explicit assertion identifies it. |
 
-Even an exact context match leaves freshness `not_evaluated`. String acceptance criteria have no stable IDs, so per-criterion coverage stays `unavailable`. Coverage produces no release recommendation.
+Default coverage leaves freshness `not_evaluated`. Add `--freshness --baseline BASE-002` to evaluate the current view. [Freshness and readiness](release.md) explains each result and the limits of historical views. String acceptance criteria have no stable IDs, so per-criterion coverage stays `unavailable`. Coverage produces no release recommendation.
 
 ## Scoped assertions
 

@@ -10,23 +10,27 @@ from pathlib import PurePosixPath
 
 COMMON = {'id','type','record_version','title','status','created_at','updated_at','owner','metadata','transition_history'}
 FIELDS = {
+ 'impact': {'configuration','prior_readiness_refs','policy','scope_ref','environment','source_baseline_ref','target_baseline_ref','source_run_ref','changes','assessments','unknown_items','limitations','truncated','comparison_state','path_resolution','commit_changed','source_refs','target_refs','input_digest','recommended_level'},
+ 'applicability': {'policy','verification_ref','evidence_ref','target_ref','scope_ref','target_baseline_ref','environment','impact_refs','decision','state','reason','assessed_by','resolved_change_keys','basis_digest','replacement_ref','supersedes_ref','configuration_digest'},
+ 'readiness': {'scope_ref','target_baseline_ref','environment','policy','policy_digest','evaluated_at','gates','blockers','conditions','exclusions','limitations','inputs','freshness','configuration_digest','run_ref','supersedes_ref'},
  'coverage_assertion': {'assertion_kind','scope_ref','use_case_ref','environment','category','value','verification_ref','reason','recorded_by','supersedes_ref'},
- 'run': {'profile','objective','scope_snapshot','baseline_snapshot','environment','gates','audit_inventory','audit_coverage','checkpoints','report','limitations','change_trigger','continues_run_ref','context_review','linked_records'},
+ 'run': {'profile','objective','scope_snapshot','baseline_snapshot','environment','gates','audit_inventory','audit_coverage','checkpoints','report','limitations','change_trigger','continues_run_ref','context_review','linked_records','reassessment_basis'},
  'project': {'purpose','repository'},
- 'scope': {'objective','purpose_kind','included_use_cases','target_environments','exclusions'},
- 'baseline': {'repository_state','capture_policy','capture_complete','limitations'},
+ 'scope': {'objective','purpose_kind','included_use_cases','target_environments','exclusions','required_gates','freshness_policy'},
+ 'baseline': {'repository_state','capture_policy','capture_complete','limitations','impact_manifest','model_refs'},
  'use_case': {'actor','goal','entry_points','preconditions','expected_outcomes','acceptance_criteria','failure_recovery','failure_recovery_reason','capability_refs'},
  'requirement': {'statement','origin','acceptance_criteria','use_case_refs','basis_confirmed'},
  'finding': {'classification','severity','observation','expected_behavior','expected_behavior_reason','evidence_refs','affected_refs','verification_refs'},
  'capability': {'purpose','contract','use_case_refs','requirement_refs','asset_refs','gap_reason'},
- 'asset': {'kind','purpose','location','capability_refs','responsibility','contract'},
+ 'asset': {'kind','purpose','location','capability_refs','responsibility','contract','dependency_refs'},
  'decision': {'context','decision_kind','option_reason','options','selected_option','rationale','decision_maker','affected_refs','supersedes_ref','superseded_by_ref'},
  'change': {'summary','addresses_refs','affected_asset_refs','implementation_context','verification_refs','supersedes_ref'},
- 'verification': {'claim','target_refs','method','result','context','attestation','evidence_refs','limitations','reason','supersedes_ref'},
+ 'verification': {'claim','verification_basis','target_refs','method','result','context','attestation','evidence_refs','limitations','reason','supersedes_ref'},
  'evidence': {'kind','description','capture_context','location','observation','captured_by','limitations','digest','supersedes_ref'},
 }
-PREFIX = {'project':'PRJ','scope':'SCP','baseline':'BASE','use_case':'UC','requirement':'REQ','finding':'FND','capability':'CAP','asset':'AST','decision':'DEC','change':'CHG','verification':'VER','evidence':'EVD','run':'RUN','coverage_assertion':'COV'}
+PREFIX = {'impact':'IMP','applicability':'APP','readiness':'RDY','project':'PRJ','scope':'SCP','baseline':'BASE','use_case':'UC','requirement':'REQ','finding':'FND','capability':'CAP','asset':'AST','decision':'DEC','change':'CHG','verification':'VER','evidence':'EVD','run':'RUN','coverage_assertion':'COV'}
 STATUS = {
+ 'impact':{'recorded'}, 'applicability':{'assessed'}, 'readiness':{'go','go_with_conditions','no_go'},
  'coverage_assertion': {'recorded'},
  'run': {'pending','running','paused','blocked','completed','failed','cancelled'},
  'project': {'active','retired'}, 'scope': {'draft','active','retired'}, 'baseline': {'captured'},
@@ -38,18 +42,19 @@ STATUS = {
  'verification': {'completed'}, 'evidence': {'captured'},
 }
 REFS = {
+ 'applicability':{'supersedes_ref':{'applicability'}}, 'readiness':{'supersedes_ref':{'readiness'}},
  'coverage_assertion': {'supersedes_ref': {'coverage_assertion'}},
  'scope': {'included_use_cases': {'use_case'}}, 'use_case': {'capability_refs': {'capability'}},
  'requirement': {'use_case_refs': {'use_case'}},
  'finding': {'evidence_refs': {'evidence'},'affected_refs': {'use_case','requirement','capability','asset'},'verification_refs': {'verification'}},
  'capability': {'use_case_refs': {'use_case'},'requirement_refs': {'requirement'},'asset_refs': {'asset'}},
- 'asset': {'capability_refs': {'capability'}},
+ 'asset': {'capability_refs': {'capability'},'dependency_refs':{'asset'}},
  'decision': {'affected_refs': {'use_case','requirement','finding','capability','asset'},'supersedes_ref': {'decision'},'superseded_by_ref': {'decision'}},
  'change': {'addresses_refs': {'finding','requirement','decision'},'affected_asset_refs': {'asset'},'verification_refs': {'verification'},'supersedes_ref': {'change'}},
  'verification': {'target_refs': {'finding','requirement','capability','asset','use_case'},'evidence_refs': {'evidence'},'supersedes_ref': {'verification'}},
  'evidence': {'supersedes_ref': {'evidence'}},
 }
-LISTS = {'scope': {'included_use_cases','target_environments','exclusions'}, 'use_case': {'entry_points','preconditions','expected_outcomes','acceptance_criteria','failure_recovery','capability_refs'}, 'requirement': {'acceptance_criteria','use_case_refs'}, 'finding': {'evidence_refs','affected_refs','verification_refs'}, 'capability': {'use_case_refs','requirement_refs','asset_refs'}, 'asset': {'capability_refs'}, 'decision': {'options','affected_refs'}, 'change': {'addresses_refs','affected_asset_refs','verification_refs'}, 'verification': {'target_refs','evidence_refs','limitations'}, 'evidence': {'limitations'}}
+LISTS = {'scope': {'included_use_cases','target_environments','exclusions'}, 'use_case': {'entry_points','preconditions','expected_outcomes','acceptance_criteria','failure_recovery','capability_refs'}, 'requirement': {'acceptance_criteria','use_case_refs'}, 'finding': {'evidence_refs','affected_refs','verification_refs'}, 'capability': {'use_case_refs','requirement_refs','asset_refs'}, 'asset': {'capability_refs','dependency_refs'}, 'decision': {'options','affected_refs'}, 'change': {'addresses_refs','affected_asset_refs','verification_refs'}, 'verification': {'target_refs','evidence_refs','limitations'}, 'evidence': {'limitations'}}
 FINDING = {'suspected':{'confirmed','false_positive'}, 'confirmed':{'in_progress','deferred','blocked'}, 'in_progress':{'fixed_pending_verification','blocked','deferred'}, 'fixed_pending_verification':{'verified_fixed','in_progress','blocked'}, 'verified_fixed':{'confirmed'}, 'blocked':{'confirmed'}, 'deferred':{'confirmed'}, 'false_positive':set()}
 DECISION = {'draft':{'awaiting_decision','withdrawn'}, 'awaiting_decision':{'decided','withdrawn'}, 'decided':{'superseded'}, 'superseded':set(), 'withdrawn':set()}
 TRANSITIONS = {
@@ -128,7 +133,7 @@ def validate_record(rec, records, *, creating=False, legacy=False):
     nested={
       'requirement': {'origin': {'kind','description','reference'}},
       'capability': {'contract': {'inputs','outputs','behavior','failure_behavior'}},
-      'asset': {'location': {'kind','path','reference','reason'},
+      'asset': {'location': {'kind','path','reference','reason','match'},
                 'contract': {'inputs','outputs','dependencies','side_effects','behavior','failure_behavior','trigger','triggers','steps','branches','checkpoints','handoffs','terminal_states','recovery','scope','precedence','enforcement','invocation','arguments','defaults','errors','references','tools','stop_conditions','mission','allowed_tools','authority','output_contract','transport','schemas','authentication','health','timeout','intended_user','constraints'}},
       'verification': {'method': {'kind','procedure'}, 'context': {'environment','baseline_ref','external_description','configuration'},
                        'attestation': {'recorded_by','performed_by','independent_of_implementation'}},
@@ -260,6 +265,9 @@ def validate_record(rec, records, *, creating=False, legacy=False):
         for field in (('use_case_refs','requirement_refs') if kind=='capability' else ('capability_refs',)):
             for target in rec.get(field,[]) if isinstance(rec.get(field),list) else []:
                 if isinstance(target,str) and target in records and records[target].get('status')=='retired': error('TARGET_STATE',field,f'{target} is not in an eligible state.')
+    if kind in ('asset','scope','verification','evidence','impact','applicability','readiness','baseline'):
+        from .assessment import diagnostics
+        d.extend(diagnostics(rec,records))
     if kind=='coverage_assertion':
         from .assertions import assertion_diagnostics
         d.extend(assertion_diagnostics(rec,records))
@@ -286,7 +294,7 @@ def model_diagnostics(records):
     for rec in records.values(): result.extend(validate_record(rec,records,legacy=rec.get('type') in ('project','scope','baseline')))
     # Supersession is directed and must not cycle. Decision links must be reciprocal.
     for rec in records.values():
-        if rec.get('type') not in ('decision','change','verification','evidence','coverage_assertion'): continue
+        if rec.get('type') not in ('decision','change','verification','evidence','coverage_assertion','applicability','readiness'): continue
         seen=set(); cur=rec
         while cur and isinstance(cur.get('supersedes_ref'),str):
             if cur['id'] in seen:

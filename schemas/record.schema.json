@@ -1,0 +1,1268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Envelope, field inventory and typed IDs. Use taf validate for domain, lifecycle and cross-record checks.",
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "assessments": {},
+        "changes": {},
+        "commit_changed": {},
+        "comparison_state": {},
+        "configuration": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "environment": {},
+        "id": {
+          "pattern": "^IMP-[0-9]{3,}$",
+          "type": "string"
+        },
+        "input_digest": {},
+        "limitations": {},
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "path_resolution": {},
+        "policy": {},
+        "prior_readiness_refs": {},
+        "recommended_level": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "scope_ref": {},
+        "source_baseline_ref": {},
+        "source_refs": {},
+        "source_run_ref": {},
+        "status": {
+          "enum": [
+            "recorded"
+          ]
+        },
+        "target_baseline_ref": {},
+        "target_refs": {},
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "truncated": {},
+        "type": {
+          "const": "impact"
+        },
+        "unknown_items": {},
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "assessed_by": {},
+        "basis_digest": {},
+        "configuration_digest": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "decision": {},
+        "environment": {},
+        "evidence_ref": {},
+        "id": {
+          "pattern": "^APP-[0-9]{3,}$",
+          "type": "string"
+        },
+        "impact_refs": {},
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "policy": {},
+        "reason": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "replacement_ref": {},
+        "resolved_change_keys": {},
+        "scope_ref": {},
+        "state": {},
+        "status": {
+          "enum": [
+            "assessed"
+          ]
+        },
+        "supersedes_ref": {
+          "anyOf": [
+            {
+              "pattern": "^(APP)-[0-9]{3,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target_baseline_ref": {},
+        "target_ref": {},
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "applicability"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "verification_ref": {}
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "blockers": {},
+        "conditions": {},
+        "configuration_digest": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "environment": {},
+        "evaluated_at": {},
+        "exclusions": {},
+        "freshness": {},
+        "gates": {},
+        "id": {
+          "pattern": "^RDY-[0-9]{3,}$",
+          "type": "string"
+        },
+        "inputs": {},
+        "limitations": {},
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "policy": {},
+        "policy_digest": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "run_ref": {},
+        "scope_ref": {},
+        "status": {
+          "enum": [
+            "go",
+            "go_with_conditions",
+            "no_go"
+          ]
+        },
+        "supersedes_ref": {
+          "anyOf": [
+            {
+              "pattern": "^(RDY)-[0-9]{3,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target_baseline_ref": {},
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "readiness"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "assertion_kind": {},
+        "category": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "environment": {},
+        "id": {
+          "pattern": "^COV-[0-9]{3,}$",
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "reason": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "recorded_by": {},
+        "scope_ref": {},
+        "status": {
+          "enum": [
+            "recorded"
+          ]
+        },
+        "supersedes_ref": {
+          "anyOf": [
+            {
+              "pattern": "^(COV)-[0-9]{3,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "coverage_assertion"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "use_case_ref": {},
+        "value": {},
+        "verification_ref": {}
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "audit_coverage": {},
+        "audit_inventory": {},
+        "baseline_snapshot": {},
+        "change_trigger": {},
+        "checkpoints": {},
+        "context_review": {},
+        "continues_run_ref": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "environment": {},
+        "gates": {},
+        "id": {
+          "pattern": "^RUN-[0-9]{3,}$",
+          "type": "string"
+        },
+        "limitations": {},
+        "linked_records": {},
+        "metadata": {
+          "type": "object"
+        },
+        "objective": {},
+        "owner": {},
+        "profile": {},
+        "reassessment_basis": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "report": {},
+        "scope_snapshot": {},
+        "status": {
+          "enum": [
+            "blocked",
+            "cancelled",
+            "completed",
+            "failed",
+            "paused",
+            "pending",
+            "running"
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "run"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^PRJ-[0-9]{3,}$",
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "purpose": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "repository": {},
+        "status": {
+          "enum": [
+            "active",
+            "retired"
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "project"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "exclusions": {
+          "type": "array"
+        },
+        "freshness_policy": {},
+        "id": {
+          "pattern": "^SCP-[0-9]{3,}$",
+          "type": "string"
+        },
+        "included_use_cases": {
+          "items": {
+            "pattern": "^(UC)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "objective": {},
+        "owner": {},
+        "purpose_kind": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "required_gates": {},
+        "status": {
+          "enum": [
+            "active",
+            "draft",
+            "retired"
+          ]
+        },
+        "target_environments": {
+          "type": "array"
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "scope"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "capture_complete": {},
+        "capture_policy": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^BASE-[0-9]{3,}$",
+          "type": "string"
+        },
+        "impact_manifest": {},
+        "limitations": {},
+        "metadata": {
+          "type": "object"
+        },
+        "model_refs": {},
+        "owner": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "repository_state": {},
+        "status": {
+          "enum": [
+            "captured"
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "baseline"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "acceptance_criteria": {
+          "type": "array"
+        },
+        "actor": {},
+        "capability_refs": {
+          "items": {
+            "pattern": "^(CAP)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "entry_points": {
+          "type": "array"
+        },
+        "expected_outcomes": {
+          "type": "array"
+        },
+        "failure_recovery": {
+          "type": "array"
+        },
+        "failure_recovery_reason": {},
+        "goal": {},
+        "id": {
+          "pattern": "^UC-[0-9]{3,}$",
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "preconditions": {
+          "type": "array"
+        },
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "deferred",
+            "draft",
+            "retired"
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "use_case"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "acceptance_criteria": {
+          "type": "array"
+        },
+        "basis_confirmed": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^REQ-[0-9]{3,}$",
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "origin": {},
+        "owner": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "statement": {},
+        "status": {
+          "enum": [
+            "active",
+            "deferred",
+            "draft",
+            "retired"
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "requirement"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "use_case_refs": {
+          "items": {
+            "pattern": "^(UC)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "affected_refs": {
+          "items": {
+            "pattern": "^(AST|CAP|REQ|UC)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "classification": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "pattern": "^(EVD)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "expected_behavior": {},
+        "expected_behavior_reason": {},
+        "id": {
+          "pattern": "^FND-[0-9]{3,}$",
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "observation": {},
+        "owner": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "severity": {},
+        "status": {
+          "enum": [
+            "blocked",
+            "confirmed",
+            "deferred",
+            "false_positive",
+            "fixed_pending_verification",
+            "in_progress",
+            "suspected",
+            "verified_fixed"
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "finding"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "verification_refs": {
+          "items": {
+            "pattern": "^(VER)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "asset_refs": {
+          "items": {
+            "pattern": "^(AST)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "contract": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "gap_reason": {},
+        "id": {
+          "pattern": "^CAP-[0-9]{3,}$",
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "purpose": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "requirement_refs": {
+          "items": {
+            "pattern": "^(REQ)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "blocked",
+            "draft",
+            "implemented",
+            "missing",
+            "not_applicable",
+            "partial",
+            "retired"
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "capability"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "use_case_refs": {
+          "items": {
+            "pattern": "^(UC)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "capability_refs": {
+          "items": {
+            "pattern": "^(CAP)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "contract": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "dependency_refs": {
+          "items": {
+            "pattern": "^(AST)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^AST-[0-9]{3,}$",
+          "type": "string"
+        },
+        "kind": {},
+        "location": {},
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "purpose": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "responsibility": {},
+        "status": {
+          "enum": [
+            "active",
+            "blocked",
+            "draft",
+            "retired"
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "asset"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "affected_refs": {
+          "items": {
+            "pattern": "^(AST|CAP|FND|REQ|UC)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "context": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "decision_kind": {},
+        "decision_maker": {},
+        "id": {
+          "pattern": "^DEC-[0-9]{3,}$",
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "option_reason": {},
+        "options": {
+          "type": "array"
+        },
+        "owner": {},
+        "rationale": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "selected_option": {},
+        "status": {
+          "enum": [
+            "awaiting_decision",
+            "decided",
+            "draft",
+            "superseded",
+            "withdrawn"
+          ]
+        },
+        "superseded_by_ref": {
+          "anyOf": [
+            {
+              "pattern": "^(DEC)-[0-9]{3,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supersedes_ref": {
+          "anyOf": [
+            {
+              "pattern": "^(DEC)-[0-9]{3,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "decision"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "addresses_refs": {
+          "items": {
+            "pattern": "^(DEC|FND|REQ)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "affected_asset_refs": {
+          "items": {
+            "pattern": "^(AST)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^CHG-[0-9]{3,}$",
+          "type": "string"
+        },
+        "implementation_context": {},
+        "metadata": {
+          "type": "object"
+        },
+        "owner": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "abandoned",
+            "blocked",
+            "completed",
+            "draft",
+            "in_progress",
+            "planned"
+          ]
+        },
+        "summary": {},
+        "supersedes_ref": {
+          "anyOf": [
+            {
+              "pattern": "^(CHG)-[0-9]{3,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "change"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "verification_refs": {
+          "items": {
+            "pattern": "^(VER)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "attestation": {},
+        "claim": {},
+        "context": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "pattern": "^(EVD)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^VER-[0-9]{3,}$",
+          "type": "string"
+        },
+        "limitations": {
+          "type": "array"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "method": {},
+        "owner": {},
+        "reason": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "result": {},
+        "status": {
+          "enum": [
+            "completed"
+          ]
+        },
+        "supersedes_ref": {
+          "anyOf": [
+            {
+              "pattern": "^(VER)-[0-9]{3,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target_refs": {
+          "items": {
+            "pattern": "^(AST|CAP|FND|REQ|UC)-[0-9]{3,}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "verification"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "verification_basis": {}
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "capture_context": {},
+        "captured_by": {},
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "description": {},
+        "digest": {},
+        "id": {
+          "pattern": "^EVD-[0-9]{3,}$",
+          "type": "string"
+        },
+        "kind": {},
+        "limitations": {
+          "type": "array"
+        },
+        "location": {},
+        "metadata": {
+          "type": "object"
+        },
+        "observation": {},
+        "owner": {},
+        "record_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "captured"
+          ]
+        },
+        "supersedes_ref": {
+          "anyOf": [
+            {
+              "pattern": "^(EVD)-[0-9]{3,}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "transition_history": {
+          "type": "array"
+        },
+        "type": {
+          "const": "evidence"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "record_version",
+        "title",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "TAF Core stored record envelope"
+}

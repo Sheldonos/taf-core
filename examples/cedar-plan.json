@@ -1,0 +1,37 @@
+{
+  "revision": 0,
+  "tasks": [
+    {
+      "id": "guide",
+      "action": "Write the Cedar Launch operator guide using the signed decision and current roster.",
+      "acceptance": "Explain where to resume, the access owner and escalation path, then the first import dependency, count check and mismatch report.",
+      "sources": [
+        {"path":"draft.md","line":1}, {"path":"draft.md","line":4},
+        {"path":"intake/decision.txt","line":4}, {"path":"intake/decision.txt","line":5}, {"path":"intake/decision.txt","line":6},
+        {"path":"intake/ops.csv","line":2}, {"path":"intake/ops.csv","line":3}
+      ],
+      "checks": [
+        {"path":"Cedar-launch-onboarding.md","contains":[
+          "# Cedar launch onboarding guide",
+          "Cedar already has a verified account",
+          "Avery owns the access review in Atlas",
+          "Cedar calls Atlas “the portal”",
+          "escalate the rejected request to Pat on the platform team",
+          "Once Avery confirms access, Uma can run the first import in Quill",
+          "Compare the number of rows imported into Quill with the number of rows in the source",
+          "send both counts to the implementation team’s inbox",
+          "Only mark the import complete when the counts match"
+        ]}
+      ]
+    }
+  ],
+  "claims": [
+    {"subject":"Atlas","subject_type":"system","relation":"also_known_as","object":"the portal","object_type":"alias","path":"intake/decision.txt","line":6},
+    {"subject":"Cedar access rejections","subject_type":"issue","relation":"escalate_to","object":"Pat on the platform team","object_type":"actor","path":"intake/decision.txt","line":5},
+    {"subject":"Cedar count mismatch","subject_type":"issue","relation":"report_to","object":"Implementation team's inbox with both counts","object_type":"route","path":"intake/decision.txt","line":6}
+  ],
+  "resolutions": [
+    {"conflict":"conflict-319c20168d5c19297d38","reason":"The signed decision at intake/decision.txt lines 4–5 and the December roster at intake/ops.csv row 2 name Avery. The kickoff draft naming Leo explicitly states that the signed decision supersedes it."},
+    {"conflict":"basis-0fa813074ce7b225ca38","reason":"The vendor requirement at intake/ops.csv row 4 belongs to Falcon Upgrade, outside the requested Cedar Launch guide."}
+  ]
+}

@@ -396,7 +396,8 @@ def initialize(root, gitdir):
             scope = s.create('scope', 'SCP', {'title': 'Initial scope', 'status': 'draft', 'objective': None,
                 'included_use_cases': [], 'target_environments': [], 'exclusions': []})
             baseline = s.create('baseline', 'BASE', observed)
-            manifest = {'taf_version': '0.1.0', 'schema_version': '1.0', 'project_id': project['id'],
+            from . import __version__
+            manifest = {'taf_version': __version__, 'schema_version': '1.0', 'project_id': project['id'],
                         'storage_format': 'json', 'platform_profile': 'local-posix-filesystem', 'created_at': now()}
             write_new(base / 'manifest.json', jsonbytes(manifest)); syncdir(base)
             if dest.exists() or dest.is_symlink(): raise TafError('STORE_CONFLICT', 'A .taf path already exists.', 3)

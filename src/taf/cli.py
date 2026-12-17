@@ -8,7 +8,7 @@ from .core import CleanupWarning, Store, TafError, baseline_fields, initialize, 
 from . import records as record_service
 from .model import PREFIX
 from . import runs
-from . import assertions, graph, coverage, assessment_cli
+from . import assertions, graph, coverage, assessment_cli, delivery
 
 
 class ArgumentError(Exception):
@@ -27,6 +27,7 @@ def parser():
         q.add_argument('--project', default=argparse.SUPPRESS if inherit else '.')
         q.add_argument('--json', action='store_true', default=argparse.SUPPRESS if inherit else False)
     assessment_cli.register(subs, options)
+    delivery.register(subs, options)
     i = subs.add_parser('init'); options(i)
     s = subs.add_parser('status'); options(s)
     b = subs.add_parser('baseline'); bs = b.add_subparsers(dest='action', required=True)
@@ -94,6 +95,8 @@ def parser():
 
 
 def execute(a):
+    if a.command == 'deliver':
+        return delivery.execute(a)
     if a.command=='schema':
         from .schema import record_schema
         return {'domain_result':'ok','schema':record_schema()}
@@ -286,6 +289,8 @@ def main():
             model_error = a.command in ({'trace','coverage'} | assessment_cli.COMMANDS) and any(
                 d.get('severity') == 'error' for d in result['diagnostics'])
             code = 1 if invalid or model_error or result['domain_result']=='no_go' else 0
+            if a.command == 'deliver' and a.check and result['domain_result'] != 'checks_passed':
+                code = 1
         except TafError as e:
             result = {'command': name, 'execution_status': 'failed', 'domain_result': 'error',
                       'diagnostics': getattr(e, 'diagnostics', [{'code': e.code, 'severity': 'error', 'message': str(e)}])}

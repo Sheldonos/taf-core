@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "taf-core"
-version = "0.1.0"
-description = "Repository-local audit, traceability, change impact and release readiness"
+version = "0.2.0a1"
+description = "Source-linked business mapping, project delivery, audit and release readiness"
 requires-python = ">=3.11"
 
 [project.scripts]

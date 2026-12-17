@@ -1,0 +1,6 @@
+Signed operations decision, 12 December
+Project: Launch
+Task: Access review
+Owner: Avery
+The December roster in ops.csv is authoritative going forward. Escalate rejected requests to Pat on the platform team.
+Our customer calls Atlas "the portal". A verified account already exists. The implementation team's inbox is the agreed route for recording a count mismatch, together with both counts.
